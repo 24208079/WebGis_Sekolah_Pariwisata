@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WebGIS Kotamobagu — Sekolah &amp; Pariwisata Kota Kotamobagu</title>
+
+    <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Leaflet & Plugin CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet.fullscreen@3.0.0/Control.FullScreen.css">
+    <link rel="stylesheet" href="assets/css/style.css">
+
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem("webgis_kotamobagu_theme");
+                if (saved === "dark" || saved === "light") {
+                    document.documentElement.setAttribute("data-theme", saved);
+                }
+            } catch (_) {
+                // Abaikan jika localStorage tidak tersedia
+            }
+        })();
+    </script>
+</head>
+<body>
+
+    <!-- ==========================================================
+         Sticky Top Navigation Bar (64px, tampil di semua halaman)
+         ========================================================== -->
+    <header class="topnav" role="banner">
+        <div class="topnav__inner">
+            <!-- Kiri: Emblem bundar + Judul + Subjudul -->
+            <a href="#beranda" id="brandHomeLink" class="brand" aria-label="WebGIS Kotamobagu — Beranda">
+                <span class="brand__emblem" aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>
+                    </svg>
+                </span>
+                <span class="brand__text">
+                    <strong class="brand__title">WebGIS Kotamobagu</strong>
+                    <span class="brand__subtitle">Kota Kotamobagu, Sulawesi Utara</span>
+                </span>
+            </a>
+
+            <!-- Tengah: 5 Tab Navigasi Horizontal -->
+            <nav class="topnav__tabs" role="tablist" aria-label="Navigasi Utama Aplikasi">
+                <button class="nav-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="view-home" data-route="home">
+                    Beranda
+                </button>
+                <button class="nav-tab" type="button" role="tab" aria-selected="false" aria-controls="view-map" data-route="map">
+                    Peta Interaktif
+                </button>
+                <button class="nav-tab" type="button" role="tab" aria-selected="false" aria-controls="view-stats" data-route="stats">
+                    Statistik
+                </button>
+                <button class="nav-tab" type="button" role="tab" aria-selected="false" aria-controls="view-analysis" data-route="analysis">
+                    Analisis GIS
+                </button>
+                <button class="nav-tab" type="button" role="tab" aria-selected="false" aria-controls="view-reports" data-route="reports">
+                    Data &amp; Laporan
+                </button>
+            </nav>
+
+            <!-- Kanan: Toggle Theme + Info Modal + Hamburger Mobile -->
+            <div class="topnav__actions">
+                <button id="themeToggle" class="nav-icon-btn" type="button" aria-pressed="false" aria-label="Beralih ke Dark Mode" title="Ganti Tema Light / Dark">
+                    <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                    <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <line x1="12" y1="1" x2="12" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="23"></line>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                        <line x1="1" y1="12" x2="3" y2="12"></line>
+                        <line x1="21" y1="12" x2="23" y2="12"></line>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                    </svg>
+                </button>
+
+                <button id="infoModalBtn" class="nav-icon-btn" type="button" aria-label="Informasi Aplikasi &amp; Sumber Data" aria-haspopup="dialog" title="Informasi &amp; Sumber Data">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="12" y1="16" x2="12" y2="12"></line>
+                        <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                    </svg>
+                </button>
+
+                <button id="mobileNavBtn" class="nav-icon-btn nav-hamburger" type="button" aria-label="Buka menu navigasi" aria-expanded="false" aria-controls="mobileNavDrawer">
+                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <line x1="3" y1="6" x2="21" y2="6"></line>
+                        <line x1="3" y1="12" x2="21" y2="12"></line>
+                        <line x1="3" y1="18" x2="21" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Drawer Navigasi Mobile (< 900px) -->
+        <nav id="mobileNavDrawer" class="mobile-drawer" aria-label="Menu Mobile" hidden>
+            <button class="mobile-drawer__item is-active" type="button" data-route="home">Beranda</button>
+            <button class="mobile-drawer__item" type="button" data-route="map">Peta Interaktif</button>
+            <button class="mobile-drawer__item" type="button" data-route="stats">Statistik</button>
+            <button class="mobile-drawer__item" type="button" data-route="analysis">Analisis GIS</button>
+            <button class="mobile-drawer__item" type="button" data-route="reports">Data &amp; Laporan</button>
+        </nav>
+    </header>
+
+    <!-- Pemberitahuan Error Global (bila GeoJSON gagal dimuat) -->
+    <div id="dataNotice" class="global-notice" role="alert" hidden>
+        <p id="dataNoticeText"></p>
+    </div>
+
+    <!-- Toast Notification Global -->
+    <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+    <!-- ==========================================================
+         Kontainer Utama Single Page Application (5 Halaman)
+         ========================================================== -->
+    <main class="spa-main">
+
+        <!-- ==================== HALAMAN 1: BERANDA ==================== -->
+        <section id="view-home" class="spa-view is-active" role="tabpanel" aria-label="Beranda">
+            <!-- Hero Section (~72vh) dengan Citra Satelit Kota Kotamobagu -->
+            <div class="hero">
+                <div id="heroMap" class="hero__satellite-bg" aria-hidden="true"></div>
+                <div class="hero__overlay" aria-hidden="true"></div>
+
+                <div class="hero__container">
+                    <div class="hero__content">
+                        <h1 class="hero__title">
+                            <span>Pemetaan Spasial</span>
+                            <span class="hero__title--accent">Sekolah &amp; Pariwisata</span>
+                            <span>Kota Kotamobagu</span>
+                        </h1>
+                        <p class="hero__desc">
+                            Sistem Informasi Geografis interaktif yang memetakan 68 titik fasilitas pendidikan dan destinasi pariwisata di 4 kecamatan pada wilayah Kota Kotamobagu.
+                        </p>
+                        <div class="hero__ctas">
+                            <button id="ctaOpenMap" class="btn btn--primary btn--lg" type="button">
+                                <span>Buka Peta Interaktif</span>
+                                <span aria-hidden="true">&rarr;</span>
+                            </button>
+                            <button id="ctaOpenStats" class="btn btn--hero-outline btn--lg" type="button">
+                                Lihat Statistik
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bottom KPI Summary Strip (~20vh, 4 kolom dinamis dari GeoJSON) -->
+            <div class="kpi-strip" aria-label="Ringkasan Indikator Utama">
+                <div class="kpi-strip__grid">
+                    <div class="kpi-cell">
+                        <strong id="heroKpiTotal" class="kpi-cell__value">0</strong>
+                        <span class="kpi-cell__label">Total Objek Terpetakan</span>
+                        <span class="kpi-cell__sub">WGS 1984 &bull; EPSG:4326</span>
+                    </div>
+
+                    <button id="heroKpiSekolahCard" class="kpi-cell kpi-cell--interactive" type="button" title="Buka Peta Interaktif dengan filter Sekolah">
+                        <strong id="heroKpiSekolah" class="kpi-cell__value kpi-cell__value--blue">0</strong>
+                        <span class="kpi-cell__label">
+                            <span class="status-dot status-dot--blue" aria-hidden="true"></span>
+                            Fasilitas Sekolah
+                        </span>
+                        <span id="heroKpiSekolahPct" class="kpi-cell__sub">Proporsi 0%</span>
+                    </button>
+
+                    <button id="heroKpiPariwisataCard" class="kpi-cell kpi-cell--interactive" type="button" title="Buka Peta Interaktif dengan filter Pariwisata">
+                        <strong id="heroKpiPariwisata" class="kpi-cell__value kpi-cell__value--amber">0</strong>
+                        <span class="kpi-cell__label">
+                            <span class="status-dot status-dot--amber" aria-hidden="true"></span>
+                            Destinasi Pariwisata
+                        </span>
+                        <span id="heroKpiPariwisataPct" class="kpi-cell__sub">Proporsi 0%</span>
+                    </button>
+
+                    <div class="kpi-cell">
+                        <strong id="heroKpiKecamatan" class="kpi-cell__value">4</strong>
+                        <span class="kpi-cell__label">Wilayah Kecamatan</span>
+                        <span id="heroKpiDensest" class="kpi-cell__sub">Memuat distribusi...</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== HALAMAN 2: PETA INTERAKTIF ==================== -->
+        <section id="view-map" class="spa-view spa-view--map" role="tabpanel" aria-label="Peta Interaktif" hidden>
+
+            <!-- Horizontal Filter Toolbar (~56px tepat di bawah Navbar) -->
+            <div class="map-toolbar" role="region" aria-label="Toolbar Filter Peta">
+                <div class="map-toolbar__left">
+                    <!-- 1. Live Search + Autocomplete -->
+                    <div class="toolbar-search">
+                        <svg class="toolbar-search__icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                        </svg>
+                        <input
+                            id="searchInput"
+                            class="toolbar-search__input"
+                            type="search"
+                            placeholder="Cari sekolah, wisata, kelurahan..."
+                            autocomplete="off"
+                            role="combobox"
+                            aria-autocomplete="list"
+                            aria-expanded="false"
+                            aria-controls="searchSuggestions"
+                            aria-label="Cari sekolah, wisata, atau kelurahan">
+                        <button id="clearSearchBtn" class="toolbar-search__clear" type="button" aria-label="Hapus kata kunci" hidden>&times;</button>
+                        <div id="searchSuggestions" class="search-suggestions" role="listbox" hidden></div>
+                    </div>
+
+                    <!-- 2. Segmented Toggle Pill -->
+                    <div class="pill-group" role="radiogroup" aria-label="Filter kategori objek">
+                        <button class="pill-btn is-active" type="button" data-category="Semua" aria-pressed="true">Semua</button>
+                        <button class="pill-btn" type="button" data-category="Sekolah" aria-pressed="false">Sekolah</button>
+                        <button class="pill-btn" type="button" data-category="Pariwisata" aria-pressed="false">Pariwisata</button>
+                    </div>
+
+                    <!-- 3. Dropdown Subkategori (Dinamis) -->
+                    <select id="subKategoriFilter" class="toolbar-select" aria-label="Filter subkategori">
+                        <option value="Semua">Semua Subkategori</option>
+                    </select>
+
+                    <!-- 4. Dropdown Kecamatan (Dinamis) -->
+                    <select id="kecamatanFilter" class="toolbar-select" aria-label="Filter kecamatan">
+                        <option value="Semua">Semua Kecamatan</option>
+                    </select>
+
+                    <!-- 5. Tombol Toggle Cluster Real-time -->
+                    <button id="clusterToggleBtn" class="cluster-btn is-active" type="button" aria-pressed="true" title="Aktifkan atau matikan pengelompokan marker (MarkerCluster)">
+                        <span class="cluster-btn__dot" aria-hidden="true"></span>
+                        <span>Cluster</span>
+                    </button>
+
+                    <!-- Reset Filter ringkas (muncul saat filter aktif) -->
+                    <button id="resetFiltersBtn" class="toolbar-reset-btn" type="button" hidden title="Reset semua filter">
+                        Reset
+                    </button>
+                </div>
+
+                <!-- 6. Tombol Daftar Lokasi (Solid Blue) -->
+                <div class="map-toolbar__right">
+                    <button id="locationListBtn" class="btn btn--primary btn--toolbar" type="button" aria-expanded="false" aria-controls="locationListPanel">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <line x1="8" y1="6" x2="21" y2="6"></line>
+                            <line x1="8" y1="12" x2="21" y2="12"></line>
+                            <line x1="8" y1="18" x2="21" y2="18"></line>
+                            <line x1="3" y1="6" x2="3.01" y2="6"></line>
+                            <line x1="3" y1="12" x2="3.01" y2="12"></line>
+                            <line x1="3" y1="18" x2="3.01" y2="18"></line>
+                        </svg>
+                        <span>Daftar Lokasi (<strong id="toolbarCountVisible">0</strong>)</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Slot Kanvas Peta Interaktif (calc(100vh - 120px)) -->
+            <div id="mapSlotInteractive" class="map-slot map-slot--interactive">
+
+                <!-- Shared Map Stage (dipindahkan dinamis ke tab Analisis GIS saat dibuka) -->
+                <div id="mapStage" class="map-stage">
+                    <!-- Header Cetak Khusus (@media print) -->
+                    <div id="printReportHeader" class="print-only print-header">
+                        <h1>Laporan Pemetaan WebGIS Sekolah &amp; Pariwisata Kota Kotamobagu</h1>
+                        <p id="printReportMeta"></p>
+                    </div>
+
+                    <div id="map" role="region" aria-label="Kanvas Peta Interaktif Kota Kotamobagu"></div>
+
+                    <!-- Floating Controls Kanan Atas (Zoom, Lokasi Saya, Fit Bounds, Fullscreen, Basemap) -->
+                    <div class="floating-controls" role="toolbar" aria-label="Kontrol Peta">
+                        <div class="float-stack">
+                            <button id="btnZoomIn" class="float-btn" type="button" title="Perbesar (Zoom In)" aria-label="Perbesar peta">
+                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                            </button>
+                            <button id="btnZoomOut" class="float-btn" type="button" title="Perkecil (Zoom Out)" aria-label="Perkecil peta">
+                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                            </button>
+                        </div>
+
+                        <div class="float-stack">
+                            <button id="btnLocateMe" class="float-btn" type="button" title="Lokasi Saya (GPS)" aria-label="Temukan lokasi saya">
+                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><circle cx="12" cy="12" r="7"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path></svg>
+                            </button>
+                            <button id="btnFitBounds" class="float-btn" type="button" title="Reset Tampilan Kotamobagu" aria-label="Reset tampilan Kota Kotamobagu">
+                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
+                            </button>
+                            <button id="btnFullscreen" class="float-btn" type="button" title="Mode Layar Penuh" aria-label="Mode layar penuh">
+                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path></svg>
+                            </button>
+                        </div>
+
+                        <div class="float-stack float-basemap-wrap">
+                            <button id="btnBasemapMenu" class="float-btn" type="button" title="Ganti Basemap" aria-label="Pilih basemap peta" aria-expanded="false" aria-controls="basemapPopover">
+                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
+                            </button>
+
+                            <div id="basemapPopover" class="basemap-popover" role="menu" aria-label="Pilihan Basemap" hidden>
+                                <div class="basemap-popover__title">Pilih Basemap</div>
+                                <button class="basemap-opt is-active" type="button" role="menuitemradio" data-basemap="osm" aria-checked="true">
+                                    <span class="basemap-opt__swatch basemap-opt__swatch--osm"></span>
+                                    <span>OSM (Default)</span>
+                                </button>
+                                <button class="basemap-opt" type="button" role="menuitemradio" data-basemap="light" aria-checked="false">
+                                    <span class="basemap-opt__swatch basemap-opt__swatch--light"></span>
+                                    <span>Light Minimal</span>
+                                </button>
+                                <button class="basemap-opt" type="button" role="menuitemradio" data-basemap="satellite" aria-checked="false">
+                                    <span class="basemap-opt__swatch basemap-opt__swatch--sat"></span>
+                                    <span>Satelit</span>
+                                </button>
+                                <button class="basemap-opt" type="button" role="menuitemradio" data-basemap="terrain" aria-checked="false">
+                                    <span class="basemap-opt__swatch basemap-opt__swatch--terrain"></span>
+                                    <span>Terrain</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Floating Basemap Badge (Kiri Bawah, klik cepat ganti basemap) -->
+                    <button id="basemapBadgeBtn" class="basemap-badge" type="button" title="Klik cepat untuk mengganti basemap">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+                            <polyline points="2 17 12 22 22 17"></polyline>
+                            <polyline points="2 12 12 17 22 12"></polyline>
+                        </svg>
+                        <span id="basemapBadgeLabel">OSM</span>
+                    </button>
+
+                    <!-- Floating Legenda Choropleth (Kiri Bawah di atas badge saat tematik aktif) -->
+                    <div id="mapChoroplethLegend" class="map-choropleth-legend" hidden></div>
+
+                    <!-- Floating Route Summary Card (Kiri Atas saat Rute OSRM/Fallback aktif) -->
+                    <div id="routeInfoCard" class="route-card" aria-live="polite" hidden></div>
+
+                    <!-- Floating Legend Card (Kanan Bawah dengan tombol minimize -) -->
+                    <div id="floatingLegendCard" class="legend-card" aria-label="Legenda Peta">
+                        <div class="legend-card__header">
+                            <span class="legend-card__title">LEGENDA PETA</span>
+                            <button id="legendMinimizeBtn" class="legend-card__toggle" type="button" aria-expanded="true" aria-label="Sembunyikan atau tampilkan legenda" title="Minimize Legenda">&minus;</button>
+                        </div>
+                        <div id="legendCardBody" class="legend-card__body">
+                            <div class="legend-item">
+                                <span class="legend-item__left">
+                                    <span class="legend-dot legend-dot--sekolah" aria-hidden="true"></span>
+                                    <span>Fasilitas Sekolah</span>
+                                </span>
+                                <span id="legendCountSekolah" class="legend-item__count">0</span>
+                            </div>
+                            <div class="legend-item">
+                                <span class="legend-item__left">
+                                    <span class="legend-dot legend-dot--pariwisata" aria-hidden="true"></span>
+                                    <span>Objek Pariwisata</span>
+                                </span>
+                                <span id="legendCountPariwisata" class="legend-item__count">0</span>
+                            </div>
+                            <label class="legend-item legend-item--toggle">
+                                <span class="legend-item__left">
+                                    <span class="legend-line legend-line--dashed" aria-hidden="true"></span>
+                                    <span>Batas Kecamatan</span>
+                                </span>
+                                <input id="toggleLayerKecamatan" type="checkbox" checked aria-label="Tampilkan batas kecamatan">
+                            </label>
+                            <label id="legendRowKabupaten" class="legend-item legend-item--toggle">
+                                <span class="legend-item__left">
+                                    <span class="legend-line legend-line--solid" aria-hidden="true"></span>
+                                    <span>Batas Kota</span>
+                                </span>
+                                <input id="toggleLayerKabupaten" type="checkbox" checked aria-label="Tampilkan batas kota">
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Slide-over Panel Daftar Lokasi -->
+                    <aside id="locationListPanel" class="slide-panel" aria-label="Daftar Lokasi" aria-hidden="true">
+                        <div class="slide-panel__header">
+                            <div>
+                                <h2 class="slide-panel__title">Daftar Lokasi</h2>
+                                <p id="locationListSub" class="slide-panel__sub">Menampilkan 0 dari 0 objek</p>
+                            </div>
+                            <button id="closeLocationListBtn" class="panel-close-btn" type="button" aria-label="Tutup daftar lokasi">&times;</button>
+                        </div>
+                        <div class="slide-panel__search">
+                            <input id="locationPanelSearch" class="panel-search-input" type="search" placeholder="Saring cepat di daftar..." autocomplete="off" aria-label="Saring daftar lokasi">
+                        </div>
+                        <div id="locationListBody" class="slide-panel__body"></div>
+                    </aside>
+
+                    <!-- Slide-over Panel Detail Lokasi (XSS-safe DOM API) -->
+                    <aside id="detailPanel" class="slide-panel slide-panel--detail" aria-label="Detail Informasi Lokasi" aria-hidden="true">
+                        <div id="detailPanelContent" class="detail-panel__inner"></div>
+                    </aside>
+
+                    <!-- Tabel Ringkasan Cetak (@media print) -->
+                    <div id="printSummarySection" class="print-only print-summary"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== HALAMAN 3: STATISTIK ==================== -->
+        <section id="view-stats" class="spa-view spa-view--page" role="tabpanel" aria-label="Statistik" hidden>
+            <div class="page-container">
+                <header class="page-header">
+                    <div>
+                        <h2 class="page-title">Dashboard Statistik Spasial</h2>
+                        <p class="page-subtitle">Ringkasan sebaran fasilitas pendidikan dan destinasi pariwisata di 4 kecamatan Kota Kotamobagu</p>
+                    </div>
+                    <button id="statsGoToMapBtn" class="btn btn--outline btn--sm" type="button">Buka di Peta &rarr;</button>
+                </header>
+
+                <!-- 4 Enterprise KPI Cards -->
+                <div class="stats-kpi-grid">
+                    <button class="enterprise-card stat-kpi is-active" type="button" data-stats-jump="Semua">
+                        <span class="stat-kpi__label">Total Objek Terpetakan</span>
+                        <strong id="statsCountTotal" class="stat-kpi__value">0</strong>
+                        <span class="stat-kpi__sub">Dataset GeoJSON 2026</span>
+                    </button>
+                    <button class="enterprise-card stat-kpi" type="button" data-stats-jump="Sekolah">
+                        <span class="stat-kpi__label">
+                            <span class="status-dot status-dot--blue" aria-hidden="true"></span>
+                            Fasilitas Sekolah
+                        </span>
+                        <strong id="statsCountSekolah" class="stat-kpi__value stat-kpi__value--blue">0</strong>
+                        <span id="statsPctSekolah" class="stat-kpi__sub">0% dari total</span>
+                    </button>
+                    <button class="enterprise-card stat-kpi" type="button" data-stats-jump="Pariwisata">
+                        <span class="stat-kpi__label">
+                            <span class="status-dot status-dot--amber" aria-hidden="true"></span>
+                            Destinasi Pariwisata
+                        </span>
+                        <strong id="statsCountPariwisata" class="stat-kpi__value stat-kpi__value--amber">0</strong>
+                        <span id="statsPctPariwisata" class="stat-kpi__sub">0% dari total</span>
+                    </button>
+                    <div class="enterprise-card stat-kpi">
+                        <span class="stat-kpi__label">Kecamatan Terpadat</span>
+                        <strong id="statsTopKecName" class="stat-kpi__value stat-kpi__value--sm">-</strong>
+                        <span id="statsTopKecSub" class="stat-kpi__sub">0 objek</span>
+                    </div>
+                </div>
+
+                <!-- Grid 2x2 Grafik & Ranking -->
+                <div class="charts-grid">
+                    <article class="enterprise-card chart-panel">
+                        <div class="card-head">
+                            <div>
+                                <h3>Distribusi Sekolah per Kecamatan</h3>
+                                <p>Jumlah fasilitas pendidikan pada 4 kecamatan Kota Kotamobagu</p>
+                            </div>
+                            <span class="tag tag--blue">Bar Chart</span>
+                        </div>
+                        <div class="chart-stage chart-stage--md">
+                            <canvas id="chartSekolahKecamatan" aria-label="Grafik distribusi sekolah per kecamatan"></canvas>
+                        </div>
+                    </article>
+
+                    <article class="enterprise-card chart-panel">
+                        <div class="card-head">
+                            <div>
+                                <h3>Distribusi Kategori Wisata</h3>
+                                <p>Komposisi destinasi pariwisata berdasarkan subkategori wisata</p>
+                            </div>
+                            <span class="tag tag--amber">Doughnut</span>
+                        </div>
+                        <div class="chart-stage chart-stage--md">
+                            <canvas id="chartPariwisataKategori" aria-label="Grafik distribusi kategori wisata"></canvas>
+                        </div>
+                    </article>
+
+                    <article class="enterprise-card chart-panel">
+                        <div class="card-head">
+                            <div>
+                                <h3>Perbandingan Sekolah vs Wisata per Kecamatan</h3>
+                                <p>Komparasi ketersediaan fasilitas pendidikan dan wisata per wilayah</p>
+                            </div>
+                            <span class="tag tag--neutral">Grouped Bar</span>
+                        </div>
+                        <div class="chart-stage chart-stage--lg">
+                            <canvas id="chartPerbandinganKecamatan" aria-label="Grafik perbandingan sekolah dan wisata per kecamatan"></canvas>
+                        </div>
+                    </article>
+
+                    <article class="enterprise-card chart-panel">
+                        <div class="card-head">
+                            <div>
+                                <h3>Ranking Kecamatan dengan Fasilitas Terbanyak</h3>
+                                <p>Klik kecamatan untuk menyorot wilayah langsung pada Peta Interaktif</p>
+                            </div>
+                            <span class="tag tag--neutral">4 Kecamatan</span>
+                        </div>
+                        <ol id="kecamatanRankingList" class="ranking-list"></ol>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== HALAMAN 4: ANALISIS GIS ==================== -->
+        <section id="view-analysis" class="spa-view spa-view--analysis" role="tabpanel" aria-label="Analisis GIS" hidden>
+            <!-- Kanvas Peta Penuh 100% (Full-Bleed) -->
+            <div id="mapSlotAnalysis" class="map-slot map-slot--analysis"></div>
+
+            <!-- Collapsed Floating Pill (tampil saat dock di-minimize) -->
+            <div id="analysisDockPill" class="dock-pill" hidden>
+                <button id="btnExpandDock" class="dock-pill__main" type="button" aria-expanded="false" aria-controls="analysisDockCard">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <line x1="4" y1="21" x2="4" y2="14"></line>
+                        <line x1="4" y1="10" x2="4" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="12"></line>
+                        <line x1="12" y1="8" x2="12" y2="3"></line>
+                        <line x1="20" y1="21" x2="20" y2="16"></line>
+                        <line x1="20" y1="12" x2="20" y2="3"></line>
+                        <line x1="1" y1="14" x2="7" y2="14"></line>
+                        <line x1="9" y1="8" x2="15" y2="8"></line>
+                        <line x1="17" y1="16" x2="23" y2="16"></line>
+                    </svg>
+                    <span>Analisis Spasial</span>
+                    <span id="dockStatusBadge" class="dock-pill__badge" hidden></span>
+                </button>
+                <button id="btnPillQuickReset" class="dock-pill__reset" type="button" aria-label="Reset analisis aktif" title="Reset Layer Analisis" hidden>&times;</button>
+            </div>
+
+            <!-- Floating Collapsible Tool Dock (Kiri Atas Peta / Bottom Sheet pada Mobile < 768px) -->
+            <aside id="analysisDockCard" class="tool-dock" aria-label="Dock Alat Analisis Spasial">
+                <div class="tool-dock__handle" aria-hidden="true"></div>
+
+                <!-- Header Ringkas (1 baris, tanpa subjudul / badge teknis) -->
+                <div class="tool-dock__header">
+                    <div class="tool-dock__title-wrap">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <line x1="4" y1="21" x2="4" y2="14"></line>
+                            <line x1="4" y1="10" x2="4" y2="3"></line>
+                            <line x1="12" y1="21" x2="12" y2="12"></line>
+                            <line x1="12" y1="8" x2="12" y2="3"></line>
+                            <line x1="20" y1="21" x2="20" y2="16"></line>
+                            <line x1="20" y1="12" x2="20" y2="3"></line>
+                            <line x1="1" y1="14" x2="7" y2="14"></line>
+                            <line x1="9" y1="8" x2="15" y2="8"></line>
+                            <line x1="17" y1="16" x2="23" y2="16"></line>
+                        </svg>
+                        <h2>Analisis Spasial</h2>
+                    </div>
+                    <button id="btnCollapseDock" class="tool-dock__collapse" type="button" aria-label="Lipat panel analisis" title="Lipat Panel">&laquo;</button>
+                </div>
+
+                <!-- Segmented Control 3 Tab (1 Alat Aktif per Waktu — Anti-Scroll) -->
+                <div class="tool-dock__tabs">
+                    <div class="pill-group pill-group--full" role="tablist" aria-label="Pilih alat analisis spasial">
+                        <button class="pill-btn is-active" type="button" role="tab" aria-selected="true" aria-controls="toolPanelTematik" data-tool="tematik">Tematik</button>
+                        <button class="pill-btn" type="button" role="tab" aria-selected="false" aria-controls="toolPanelBuffer" data-tool="buffer">Buffer</button>
+                        <button class="pill-btn" type="button" role="tab" aria-selected="false" aria-controls="toolPanelTerdekat" data-tool="terdekat">Terdekat</button>
+                    </div>
+                </div>
+
+                <!-- Isi Panel Alat Aktif -->
+                <div class="tool-dock__content">
+
+                    <!-- ALAT 1: TEMATIK (CHOROPLETH) -->
+                    <div id="toolPanelTematik" class="dock-pane is-active" role="tabpanel">
+                        <span class="field-label">Pewarnaan Poligon Kecamatan</span>
+                        <div class="choropleth-pills" role="radiogroup" aria-label="Mode peta tematik kecamatan">
+                            <button class="choro-pill is-active" type="button" data-choropleth="off" aria-pressed="true">Nonaktif</button>
+                            <button class="choro-pill" type="button" data-choropleth="total" aria-pressed="false">Total Fasilitas</button>
+                            <button class="choro-pill" type="button" data-choropleth="sekolah" aria-pressed="false">Sekolah</button>
+                            <button class="choro-pill" type="button" data-choropleth="pariwisata" aria-pressed="false">Pariwisata</button>
+                        </div>
+                        <div id="choroplethLegend" class="choropleth-legend" hidden></div>
+                    </div>
+
+                    <!-- ALAT 2: BUFFER (RADIUS 1 / 3 / 5 KM) -->
+                    <div id="toolPanelBuffer" class="dock-pane" role="tabpanel" hidden>
+                        <div class="dock-field">
+                            <span class="field-label">Titik Pusat</span>
+                            <div class="origin-methods">
+                                <button id="btnPickMapPoint" class="btn btn--outline btn--sm" type="button">Klik Peta</button>
+                                <button id="btnUseUserLocation" class="btn btn--outline btn--sm" type="button">Lokasi Saya</button>
+                            </div>
+                            <select id="bufferObjectSelect" class="form-select form-select--compact" aria-label="Pilih objek sebagai titik pusat">
+                                <option value="">Pilih dari 68 objek...</option>
+                            </select>
+                            <div id="analysisOriginBadge" class="origin-line" aria-live="polite">
+                                Belum ada titik pusat terpilih
+                            </div>
+                        </div>
+
+                        <div class="dock-field">
+                            <span class="field-label">Radius Jangkauan</span>
+                            <div class="pill-group pill-group--full" role="radiogroup" aria-label="Pilih radius buffer">
+                                <button class="pill-btn is-active" type="button" data-radius="1" aria-pressed="true">1 km</button>
+                                <button class="pill-btn" type="button" data-radius="3" aria-pressed="false">3 km</button>
+                                <button class="pill-btn" type="button" data-radius="5" aria-pressed="false">5 km</button>
+                            </div>
+                        </div>
+
+                        <button id="btnRunBuffer" class="btn btn--primary btn--sm btn--block" type="button">Jalankan Buffer</button>
+
+                        <!-- Progressive Disclosure: Hasil hanya tampil setelah Buffer dijalankan -->
+                        <div id="bufferResultBox" class="dock-result" hidden></div>
+                    </div>
+
+                    <!-- ALAT 3: TERDEKAT (NEAREST POINT) -->
+                    <div id="toolPanelTerdekat" class="dock-pane" role="tabpanel" hidden>
+                        <div class="dock-field">
+                            <span class="field-label">Titik Asal (Tersinkronisasi)</span>
+                            <div id="nearestOriginBadge" class="origin-line" aria-live="polite">
+                                Belum ada titik pusat terpilih
+                            </div>
+                            <div class="origin-methods">
+                                <button id="btnNearestPickMap" class="btn btn--outline btn--sm" type="button">Klik Peta</button>
+                                <button id="btnNearestUseGps" class="btn btn--outline btn--sm" type="button">Lokasi Saya</button>
+                            </div>
+                        </div>
+
+                        <button id="btnRunNearest" class="btn btn--primary btn--sm btn--block" type="button">Cari Sekolah &amp; Wisata Terdekat</button>
+
+                        <!-- Progressive Disclosure: Hasil hanya tampil setelah Nearest dijalankan -->
+                        <div id="nearestResultBox" class="dock-result" hidden></div>
+                    </div>
+
+                </div>
+
+                <!-- Progressive Disclosure: Reset Layer muncul hanya jika ada analisis aktif -->
+                <div id="dockResetFooter" class="tool-dock__footer" hidden>
+                    <button id="btnClearAnalysis" class="dock-reset-btn" type="button">
+                        Reset Layer
+                    </button>
+                </div>
+            </aside>
+        </section>
+
+        <!-- ==================== HALAMAN 5: DATA & LAPORAN ==================== -->
+        <section id="view-reports" class="spa-view spa-view--page" role="tabpanel" aria-label="Data dan Laporan" hidden>
+            <div class="page-container">
+                <header class="page-header">
+                    <div>
+                        <h2 class="page-title">Data Atribut &amp; Ekspor Laporan</h2>
+                        <p class="page-subtitle">Eksplorasi tabel 68 objek GeoJSON Kota Kotamobagu, urutkan kolom, dan ekspor laporan siap pakai</p>
+                    </div>
+                    <div class="report-actions">
+                        <button id="btnExportExcel" class="btn btn--outline btn--sm" type="button">Export Excel (.xlsx)</button>
+                        <button id="btnExportCsv" class="btn btn--outline btn--sm" type="button">Export CSV</button>
+                        <button id="btnExportPdf" class="btn btn--primary btn--sm" type="button">
+                            <span id="btnExportPdfLabel">Download Laporan PDF</span>
+                        </button>
+                        <button id="btnPrintMap" class="btn btn--outline btn--sm" type="button">Print Peta</button>
+                    </div>
+                </header>
+
+                <!-- Filter Bar Khusus Tabel Data -->
+                <div class="enterprise-card table-card">
+                    <div class="table-toolbar">
+                        <div class="table-toolbar__filters">
+                            <input id="tableSearchInput" class="table-search-input" type="search" placeholder="Cari nama objek, subkategori, atau kecamatan..." autocomplete="off" aria-label="Cari dalam tabel data">
+                            <select id="tableCategoryFilter" class="form-select form-select--inline" aria-label="Filter jenis di tabel">
+                                <option value="Semua">Semua Jenis</option>
+                                <option value="Sekolah">Sekolah</option>
+                                <option value="Pariwisata">Pariwisata</option>
+                            </select>
+                            <select id="tableKecamatanFilter" class="form-select form-select--inline" aria-label="Filter kecamatan di tabel">
+                                <option value="Semua">Semua Kecamatan</option>
+                            </select>
+                            <button id="tableResetBtn" class="btn btn--outline btn--sm" type="button">Reset</button>
+                        </div>
+                        <span id="tableCountSummary" class="table-count">Menampilkan 0 dari 0 objek</span>
+                    </div>
+
+                    <div class="table-scroll">
+                        <table class="data-table" aria-label="Tabel Data Objek Sekolah dan Pariwisata Kota Kotamobagu">
+                            <thead>
+                                <tr>
+                                    <th class="col-no">No</th>
+                                    <th>
+                                        <button class="sort-btn" type="button" data-sort="nama">Nama Objek <span class="sort-ind" aria-hidden="true"></span></button>
+                                    </th>
+                                    <th>
+                                        <button class="sort-btn" type="button" data-sort="kategori">Jenis <span class="sort-ind" aria-hidden="true"></span></button>
+                                    </th>
+                                    <th>
+                                        <button class="sort-btn" type="button" data-sort="subkategori">Subkategori <span class="sort-ind" aria-hidden="true"></span></button>
+                                    </th>
+                                    <th>
+                                        <button class="sort-btn" type="button" data-sort="kecamatan">Kecamatan <span class="sort-ind" aria-hidden="true"></span></button>
+                                    </th>
+                                    <th>Koordinat (Lat, Lng)</th>
+                                    <th class="col-action">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="dataTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ==========================================================
+         Modal Informasi Aplikasi (Tombol (i) pada Navbar)
+         ========================================================== -->
+    <div id="infoModalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="infoModalTitle" hidden>
+        <div class="modal-card">
+            <div class="modal-card__header">
+                <div>
+                    <h2 id="infoModalTitle">Tentang WebGIS Kotamobagu</h2>
+                    <p>Sistem Informasi Geografis Sekolah &amp; Pariwisata</p>
+                </div>
+                <button id="closeInfoModalBtn" class="panel-close-btn" type="button" aria-label="Tutup modal informasi">&times;</button>
+            </div>
+            <div class="modal-card__body">
+                <dl class="modal-meta">
+                    <div class="modal-meta__row">
+                        <dt>Wilayah Pemetaan</dt>
+                        <dd id="modalRegion">Kota Kotamobagu, Sulawesi Utara (4 Kecamatan)</dd>
+                    </div>
+                    <div class="modal-meta__row">
+                        <dt>Sumber Data</dt>
+                        <dd id="modalSource">Google Maps — Survei &amp; Kompilasi Data (2026)</dd>
+                    </div>
+                    <div class="modal-meta__row">
+                        <dt>Sistem Koordinat</dt>
+                        <dd class="mono">WGS 1984 / EPSG:4326</dd>
+                    </div>
+                    <div class="modal-meta__row">
+                        <dt>Cakupan Dataset</dt>
+                        <dd id="modalDatasetSummary">68 objek GeoJSON (39 Sekolah &amp; 29 Pariwisata)</dd>
+                    </div>
+                    <div class="modal-meta__row">
+                        <dt>Pengembang</dt>
+                        <dd>
+                            <ol class="dev-list">
+                                <li class="dev-list__item"><span class="dev-list__num">1</span><span>Yemima Milka Dalita</span></li>
+                                <li class="dev-list__item"><span class="dev-list__num">2</span><span>Gloria Meylinda Papangge</span></li>
+                                <li class="dev-list__item"><span class="dev-list__num">3</span><span>Marselia Rambing</span></li>
+                                <li class="dev-list__item"><span class="dev-list__num">4</span><span>Faniza Mokoginta</span></li>
+                                <li class="dev-list__item"><span class="dev-list__num">5</span><span>Jessika Maniahi</span></li>
+                            </ol>
+                        </dd>
+                    </div>
+                </dl>
+                <p class="modal-footnote">
+                    Dibangun dengan Leaflet.js, Leaflet.markercluster, Turf.js, Chart.js, SheetJS, jsPDF, html2canvas, serta layanan rute OSRM &amp; Google Maps.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Library Eksternal (Urutan wajib: Leaflet -> Plugin -> Chart -> Turf -> Canvas/PDF/Excel) -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/leaflet.fullscreen@3.0.0/Control.FullScreen.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/@turf/turf@7/turf.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
+
+    <!-- Modul Aplikasi Enterprise WebGIS -->
+    <script src="assets/js/map-init.js" defer></script>
+    <script src="assets/js/popup-builder.js" defer></script>
+    <script src="assets/js/data-loader.js" defer></script>
+    <script src="assets/js/filter-search.js" defer></script>
+    <script src="assets/js/ui-charts.js" defer></script>
+    <script src="assets/js/spatial-analysis.js" defer></script>
+    <script src="assets/js/export-report.js" defer></script>
+    <script src="assets/js/app-router.js" defer></script>
+    <script src="js/script.js" defer></script>
+</body>
+</html>
